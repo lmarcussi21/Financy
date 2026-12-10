@@ -28,7 +28,13 @@ import {
   TRANSACTIONS_QUERY,
   UPDATE_TRANSACTION_MUTATION,
 } from '@/graphql/operations'
-import { toDateInputValue } from '@/lib/format'
+import {
+  formatCurrencyInput,
+  formatDateInput,
+  parseBrDateToIso,
+  parseCurrencyInput,
+  toBrDateInputValue,
+} from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const schema = z.object({
@@ -37,7 +43,10 @@ const schema = z.object({
     .number({ error: 'Informe um valor válido' })
     .positive('Informe um valor maior que zero'),
   type: z.enum(['INCOME', 'EXPENSE']),
-  date: z.string().min(1, 'Data obrigatória'),
+  date: z
+    .string()
+    .min(1, 'Data obrigatória')
+    .refine((value) => parseBrDateToIso(value) !== null, 'Data inválida'),
   categoryId: z.string().min(1, 'Categoria obrigatória'),
 })
 
@@ -81,7 +90,7 @@ export function TransactionFormDialog({
       description: '',
       amount: 0,
       type: 'EXPENSE',
-      date: toDateInputValue(),
+      date: toBrDateInputValue(),
       categoryId: '',
     },
   })
@@ -109,18 +118,21 @@ export function TransactionFormDialog({
         description: transaction?.description ?? '',
         amount: transaction?.amount ?? 0,
         type: transaction?.type ?? 'EXPENSE',
-        date: toDateInputValue(transaction?.date),
+        date: toBrDateInputValue(transaction?.date),
         categoryId: transaction?.category.id ?? categories[0]?.id ?? '',
       })
     }
   }, [open, transaction, categories, reset])
 
   async function onSubmit(values: FormValues) {
+    const isoDate = parseBrDateToIso(values.date)
+    if (!isoDate) return
+
     const input = {
       description: values.description,
       amount: values.amount,
       type: values.type,
-      date: new Date(`${values.date}T12:00:00.000Z`).toISOString(),
+      date: isoDate,
       categoryId: values.categoryId,
     }
 
@@ -198,20 +210,42 @@ export function TransactionFormDialog({
             />
 
             <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Data"
-                type="date"
-                error={errors.date?.message}
-                {...register('date')}
+              <Controller
+                control={control}
+                name="date"
+                render={({ field }) => (
+                  <Input
+                    label="Data"
+                    inputMode="numeric"
+                    placeholder="dd/mm/aaaa"
+                    maxLength={10}
+                    error={errors.date?.message}
+                    value={field.value}
+                    onChange={(event) => {
+                      field.onChange(formatDateInput(event.target.value))
+                    }}
+                    onBlur={field.onBlur}
+                    name={field.name}
+                  />
+                )}
               />
-              <Input
-                label="Valor"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="R$ 0,00"
-                error={errors.amount?.message}
-                {...register('amount', { valueAsNumber: true })}
+              <Controller
+                control={control}
+                name="amount"
+                render={({ field }) => (
+                  <Input
+                    label="Valor"
+                    inputMode="numeric"
+                    placeholder="R$ 0,00"
+                    error={errors.amount?.message}
+                    value={formatCurrencyInput(field.value ?? 0)}
+                    onChange={(event) => {
+                      field.onChange(parseCurrencyInput(event.target.value))
+                    }}
+                    onBlur={field.onBlur}
+                    name={field.name}
+                  />
+                )}
               />
             </div>
 
