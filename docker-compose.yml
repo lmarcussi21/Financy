@@ -1,0 +1,24 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - '4000:4000'
+    environment:
+      JWT_SECRET: financy-docker-secret
+      DATABASE_URL: file:/data/dev.db
+      PORT: 4000
+    volumes:
+      - financy-db:/data
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_BACKEND_URL: http://localhost:4000/graphql
+    ports:
+      - '5173:80'
+    depends_on:
+      - backend
+
+volumes:
+  financy-db:

@@ -1,0 +1,139 @@
+scalar DateTime
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+type User {
+  id: ID!
+  name: String!
+  email: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Category {
+  id: ID!
+  title: String!
+  description: String
+  icon: String!
+  color: String!
+  transactionCount: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Transaction {
+  id: ID!
+  description: String!
+  amount: Float!
+  type: TransactionType!
+  date: DateTime!
+  category: Category!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type AuthPayload {
+  token: String!
+  user: User!
+}
+
+type TransactionConnection {
+  items: [Transaction!]!
+  totalCount: Int!
+  page: Int!
+  pageSize: Int!
+  totalPages: Int!
+}
+
+type CategorySummary {
+  category: Category!
+  total: Float!
+  count: Int!
+}
+
+type DashboardSummary {
+  balance: Float!
+  monthlyIncome: Float!
+  monthlyExpense: Float!
+  recentTransactions: [Transaction!]!
+  categoryBreakdown: [CategorySummary!]!
+}
+
+input RegisterInput {
+  name: String!
+  email: String!
+  password: String!
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+input UpdateProfileInput {
+  name: String!
+}
+
+input CreateCategoryInput {
+  title: String!
+  description: String
+  icon: String!
+  color: String!
+}
+
+input UpdateCategoryInput {
+  title: String
+  description: String
+  icon: String
+  color: String
+}
+
+input CreateTransactionInput {
+  description: String!
+  amount: Float!
+  type: TransactionType!
+  date: DateTime!
+  categoryId: ID!
+}
+
+input UpdateTransactionInput {
+  description: String
+  amount: Float
+  type: TransactionType
+  date: DateTime
+  categoryId: ID
+}
+
+input TransactionsFilter {
+  search: String
+  type: TransactionType
+  categoryId: ID
+  month: Int
+  year: Int
+  page: Int
+  pageSize: Int
+}
+
+type Query {
+  me: User!
+  categories: [Category!]!
+  category(id: ID!): Category!
+  transactions(filter: TransactionsFilter): TransactionConnection!
+  transaction(id: ID!): Transaction!
+  dashboardSummary: DashboardSummary!
+}
+
+type Mutation {
+  register(input: RegisterInput!): AuthPayload!
+  login(input: LoginInput!): AuthPayload!
+  updateProfile(input: UpdateProfileInput!): User!
+  createCategory(input: CreateCategoryInput!): Category!
+  updateCategory(id: ID!, input: UpdateCategoryInput!): Category!
+  deleteCategory(id: ID!): Boolean!
+  createTransaction(input: CreateTransactionInput!): Transaction!
+  updateTransaction(id: ID!, input: UpdateTransactionInput!): Transaction!
+  deleteTransaction(id: ID!): Boolean!
+}
